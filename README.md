@@ -1,239 +1,765 @@
-# RepoFixer
+# RepoFixer v26
 
-RepoFixer is a local web app that uses Google Gemini to write, repair, and explain code in the files you choose. You describe what you want in any language. RepoFixer shows every change before it touches your files, and it backs up the old file when you click Apply. Optionally, it runs your tests and programs inside a Docker sandbox.
+### An AI-powered coding assistant that understands your code, identifies problems, and helps you fix them.
 
-RepoFixer is one Python file, `repofixer.py`. It uses only the Python standard library, so there is nothing to install with pip.
+RepoFixer is an AI-powered software development assistant built with Python, HTML, CSS and JavaScript, powered by Google's Gemini models.
 
-## Contents
+Instead of simply generating code from a prompt, RepoFixer analyzes your selected project files, understands your instructions, identifies the relevant changes, and presents a structured preview before you decide to apply them.
 
-- What RepoFixer does
-- Requirements
-- Setup and first run
-- Using RepoFixer step by step
-- Choosing what happens to the old code
-- Options explained
-- Docker sandbox
-- Command line
-- Choosing a model
-- Safety and backups
-- Files and memory
-- Troubleshooting
-- Limitations
+It is designed to make code generation, debugging, project creation and code explanation easier through an interactive browser-based interface.
 
-## What RepoFixer does
+---
 
-- Writes new code from a description, in any language. Typos are fine.
-- Repairs broken code when you say fix, debug, error, or not working, and keeps everything that already works.
-- Creates new files for a project, a website, an app, or a new file you name.
-- Answers questions about your code without changing it.
-- Checks each answer for syntax, for your requirements, and for the code level you chose.
-- Runs your project's tests on a temporary copy, if the project has tests.
-- Runs tests and programs inside Docker, if you choose that option.
-- Removes lines that do nothing for the program, and lists every removal.
-- Shows a colored diff of every change before anything is written.
-- Keeps a backup of each file it replaces.
+## Demo
 
-## Requirements
+<!-- Add your actual GIF at docs/assets/repofixer-demo.gif -->
 
-- Python 3.9 or newer from python.org. On Windows, tick "Add python.exe to PATH" during installation.
-- A Gemini API key from aistudio.google.com/apikey
-- A modern browser such as Chrome, Edge, or Firefox
-- An internet connection, because Gemini writes the code
+![RepoFixer Demo](docs/assets/repofixer-demo.gif)
 
-Optional tools:
+**The three-column interface:**
 
-- **Docker Desktop**, to run tests and programs in a sandbox. See Docker sandbox below.
-- **Compilers and runtimes** for real syntax checks: GCC or G++ for C and C++, a Java JDK for Java, Node.js for JavaScript, and Go, PHP, Ruby, Perl, Bash, or Lua for their own checks. RepoFixer uses a simpler built-in check when a tool is missing.
-- **pytest** for Python tests.
-
-## Setup and first run
-
-1. Put `repofixer.py` in a folder.
-2. Open a terminal in that folder and run:
-
-   ```
-   python repofixer.py
-   ```
-
-3. Your browser opens at `http://localhost:8080`. If it does not open, type that address yourself.
-4. Keep the terminal window open while you use RepoFixer.
-5. Paste your Gemini API key into the **Gemini API key** box.
-
-To stop RepoFixer, go to the terminal window and press Ctrl+C.
-
-## Using RepoFixer step by step
-
-1. **Add files.** Click **Browse files** to choose one or more files, or **Browse folder** to add every supported file in a folder. Folders such as `node_modules`, `venv`, and `build` are skipped.
-2. **Describe the task.** Type what you want in the instruction box. If you have several files, name the one you mean, for example "in main.py, add a function that...". To give more context, paste an error message into the Error box or attach a screenshot.
-3. **Choose a mode and a speed.** Leave "What to do with the existing code?" on Auto unless you want to force a mode. Balanced is a good default for most work.
-4. **Click Analyze.** The progress panel shows five steps: Read files, Think, Write code, Check, and Ready. A timer counts up while RepoFixer works. When the code is ready, the panel turns green, a short notice appears, and the Apply button pulses.
-5. **Review the result.** The three columns show:
-   - **The problem:** what RepoFixer understood, the mode it chose, and any error it found.
-   - **The fix:** a summary, the steps, what each new piece does, and anything removed or replaced.
-   - **The result:** requirement checks, the log of checks that ran, and each changed file as a colored diff. A file marked "Not written" was left alone because the change would break it.
-6. **Apply.** If you are happy with the result, click **Apply changes**. RepoFixer backs up the old files and then writes the new ones. If you are not happy, change your instruction and click Analyze again. Nothing is written until you click Apply.
-
-## Choosing what happens to the old code
-
-RepoFixer reads your words to decide what to do with the code already in the file. You can override this with the menu.
-
-| Mode | When it is chosen | What happens |
+| The problem | The fix | The result |
 |---|---|---|
-| Replace | Any request for new code, such as "write", "create", "make a", "build", or "a program that..." | The old code in the file is removed and replaced by the complete new program. A backup is kept when you click Apply. |
-| Fix | Words such as fix, fixes, debug, bug, error, errors, broken, crash, traceback, repair, not working, doesn't work, won't run, or nothing happens | Working code stays exactly as it is. Only the broken lines change. |
-| New file or project | "new file", "separate file", "create a file", or website, web app, project, or several files (when several files are selected and none is named) | The selected files stay the same. New files are created in the same folder. |
-| Question only | Only when you choose it in the menu | Nothing is changed. The answer appears in the summary and steps. |
+| Understands the requested task and existing code | Presents proposed modifications and explanations | Shows the final changes, validation results and files ready to apply |
 
-Things to know:
+<!-- Add a full UI screenshot at docs/assets/repofixer-ui.png -->
 
-- A request for a new program that contains the word "error", such as "a program that shows an error message", is treated as a fix. Choose **Replace** in the menu for that request.
-- Words such as "add", "also", and "keep" do not keep the old code. If you want the working code kept, use Fix.
-- Question only is never chosen from your words. Pick it in the menu when you only want an answer.
-- If your request names a file, such as "in tools.py...", only that file is changed. Otherwise RepoFixer picks the most suitable selected file.
-- Replace removes the entire old contents of the target file. The backup is the only copy of the old version, so keep it.
+![RepoFixer Interface](docs/assets/repofixer-ui.png)
 
-## Options explained
+*The screenshots above are placeholders until you add your own project screenshots or GIF.*
 
-### Speed or quality
+---
 
-- **Fastest:** Gemini thinks very little and tries the Flash models first. Use it for small changes.
-- **Balanced (default):** Gemini thinks for a limited time. Good for most tasks.
-- **Best quality:** Gemini thinks as long as it needs. Use it for hard problems. It is the slowest option.
+## Table of Contents
 
-### Code level
+1. Overview
+2. Key Features
+3. How RepoFixer Works
+4. Interface and Workflow
+5. Supported Programming Languages
+6. Technologies and Libraries
+7. Project Architecture
+8. Requirements
+9. Installation
+10. Configuration
+11. Running RepoFixer
+12. Available Options
+13. Validation and Testing
+14. Security and Safety
+15. Limitations
+16. Future Improvements
+17. License
 
-- **Auto:** RepoFixer decides. Words such as "advanced", "complex", "production", or "robust" give advanced code. Words such as "simple", "basic", or "beginner" give simple code. Requests that mention functions, classes, or try/except give advanced code. Otherwise the code is simple.
-- **Simple:** basic statements only, the way a beginner writes them. Variables, if/else, loops, print, and input. No new functions, classes, or try/except blocks.
-- **Advanced:** functions, classes, and error handling where they help.
+---
 
-The code level applies to new code only. Existing functions and classes in a file are kept.
+## 1. Overview
 
-### How much explanation
+Traditional AI coding tools often generate code without fully considering the existing project structure or the developer's intention.
 
-- **Auto:** short for simple requests, step by step for complicated ones.
-- **Simple:** always short.
-- **Detailed:** always step by step.
+RepoFixer aims to improve this workflow by analyzing the selected files before proposing changes.
 
-### Checkboxes
+The developer describes what they want in natural language. RepoFixer then uses Gemini to interpret the request, analyze the supplied code, prepare a structured response, and display the proposed modifications.
 
-- **Remember our conversation:** keeps a short history of your past requests, so follow-up requests such as "change it" make sense. The history is stored only on your computer. See Files and memory.
-- **Clean up:** removes lines that do nothing for the program, such as unused counters, and unused functions in new Python files. Every removal is listed.
-- **Add a short explanation comment:** adds a one-line comment above each change, in that file type's comment style.
-- **Run the project's tests:** runs pytest, npm test, go test, cargo test, mvn test, gradle test, or dotnet test on a temporary copy, if the project has them. RepoFixer compares results before and after the change, so it reports only new failures.
-- **Run my program briefly:** starts one program for up to 10 seconds on a temporary copy and reports whether it runs without crashing. RepoFixer asks you to confirm each time. Only run code you trust.
-- **Use Docker:** runs tests and program runs inside a Docker container. See Docker sandbox below.
-- **Play a short sound and show a notice when the code is ready:** turn this off if you do not want the sound.
+The developer remains in control: changes are reviewed before being applied.
 
-### Errors, screenshots, and images
+**Core objectives:**
 
-- Type an error message into the **Error** box, click **Attach screenshot**, or copy a screenshot with Win+Shift+S and press Ctrl+V anywhere on the page. You can attach up to four screenshots.
-- If your request asks for a picture, RepoFixer looks for a free image on Wikimedia Commons and places it in the code. You can also add image files from your computer, or paste image links, one per line.
+- Understand natural-language programming instructions.
+- Analyze existing source code and project structure.
+- Identify errors and propose targeted fixes.
+- Generate complete files and new projects.
+- Display readable code differences.
+- Validate proposed code where supported.
+- Preserve original files through backups when applying changes.
 
-### Notes written in comments
+---
 
-If you write a plain-English comment in your code that asks for a change, such as `# make this print in red`, RepoFixer carries out the request. It then removes or updates that comment. Each note it handled is listed under "Notes you wrote in the code, now done".
+## 2. Key Features
 
-## Docker sandbox
+### 2.1 Multiple coding modes
 
-Docker lets RepoFixer run your tests and programs in an isolated container, so they cannot reach the internet or use much of your computer.
+RepoFixer supports four primary modes.
 
-### What it does
+**Replace**
 
-When you tick **Use Docker for tests and program runs**:
+Replaces the selected file's existing program with a newly generated complete program.
 
-- RepoFixer copies your project to a temporary folder.
-- It runs the tests or your program inside a Docker container, with that temporary folder mounted inside it.
-- The container has no network access, a memory limit of 768 MB, and one CPU.
-- Your real project folder is never run directly. The temporary copy is deleted afterwards.
+**Fix**
 
-### Which images are used
+Attempts to preserve existing working code while correcting the problematic sections.
 
-| Language | Docker image |
+**Project**
+
+Creates new files for a new application, website or multi-file project.
+
+**Explain**
+
+Explains the selected code or answers a programming question without modifying the files.
+
+### 2.2 AI-powered code understanding
+
+RepoFixer uses Google's Gemini API to interpret instructions and generate code-related responses.
+
+Examples of natural-language instructions include:
+
+- Fix the login button because it does not respond.
+- Correct the calculation in the billing function.
+- Make the website layout responsive.
+- Explain how this Python program works.
+- Create a new application with separate files.
+
+### 2.3 Three-column results interface
+
+The interface organizes the workflow into three sections:
+
+**The Problem**
+- Understands the developer's request.
+- Displays the interpreted requirements.
+- Shows relevant error information and context.
+
+**The Fix**
+- Presents proposed code changes.
+- Displays explanations and implementation steps.
+- Shows additions and deletions in a readable diff.
+
+**The Result**
+- Displays the final proposed files.
+- Shows validation information.
+- Identifies files ready to be applied.
+
+### 2.4 Visual code differences
+
+RepoFixer uses colored diff rendering to distinguish:
+
+- Green: added lines.
+- Red: removed lines.
+- Neutral: unchanged context.
+- Highlighted sections: diff boundaries.
+
+This makes reviewing modifications easier.
+
+### 2.5 Code validation
+
+Where supported, RepoFixer can perform checks such as:
+
+- Syntax validation.
+- Compiler checks.
+- Project test execution.
+- Program execution on a temporary copy.
+- Rechecking changes after repairs.
+
+### 2.6 Automatic backups
+
+When changes are applied, RepoFixer maintains backups of original files in its backup directory.
+
+### 2.7 Screenshot and image support
+
+The browser interface supports attaching screenshots and selecting image files or image URLs as additional context.
+
+### 2.8 Optional conversation memory
+
+RepoFixer can retain previous request summaries to help understand follow-up instructions.
+
+Memory can also be cleared using:
+
+```bash
+python repofixer.py --forget
+```
+
+### 2.9 Model selection and speed profiles
+
+The application includes different speed/quality profiles and can discover available Gemini models for the supplied API key.
+
+---
+
+## 3. How RepoFixer Works
+
+RepoFixer follows a structured development workflow.
+
+```text
+Developer Instruction
+        |
+        v
+  Select Project Files
+        |
+        v
+  Gemini API Analysis
+        |
+        v
+ Understand the Request
+        |
+        v
+ Analyze Existing Code
+        |
+        v
+ Generate Proposed Changes
+        |
+        v
+ Validate and Review
+        |
+        v
+ Display Three-Column Results
+        |
+        v
+ Developer Reviews Changes
+        |
+        v
+       Apply
+        |
+        v
+ Backups + Updated Files
+```
+
+The important design decision is that proposed modifications are displayed before the developer applies them.
+
+---
+
+## 4. Interface and Workflow
+
+### Step 1 — Select files
+
+Choose individual source files or a project folder.
+
+### Step 2 — Describe the task
+
+Enter an instruction describing the required change.
+
+### Step 3 — Configure analysis
+
+Select the coding mode, speed profile and available options.
+
+### Step 4 — Analyze
+
+RepoFixer sends the selected code and instructions to Gemini.
+
+### Step 5 — Review
+
+Inspect the problem analysis, proposed changes, explanations and validation results.
+
+### Step 6 — Apply
+
+Review the modifications and apply the changes you approve.
+
+### Step 7 — Check the output
+
+Review the updated files and backup information.
+
+---
+
+## 5. Supported Programming Languages
+
+RepoFixer recognizes a broad range of source-code and project-file extensions.
+
+| Category | Supported formats |
 |---|---|
-| Python program | python:3.12-slim |
-| JavaScript / npm | node:20-slim |
-| Go | golang:1.22 |
-| Rust | rust:1.78 |
-| Java (Maven) | maven:3.9-eclipse-temurin-17 |
-| Java (Gradle) | gradle:8-jdk17 |
-| Java program | eclipse-temurin:17 |
-| C and C++ | gcc:13 |
-| C# / .NET | mcr.microsoft.com/dotnet/sdk:8.0 |
-| Ruby | ruby:3.3-slim |
-| PHP | php:8.3-cli |
-| Perl | perl:5.38 |
-| Bash | bash:latest |
+| Python | `.py` |
+| JavaScript | `.js`, `.jsx` |
+| TypeScript | `.ts`, `.tsx` |
+| Web development | `.html`, `.htm`, `.css`, `.scss` |
+| Java | `.java` |
+| C | `.c`, `.h` |
+| C++ | `.cpp`, `.cc`, `.cxx`, `.hpp` |
+| C# | `.cs` |
+| Go | `.go` |
+| Rust | `.rs` |
+| Ruby | `.rb` |
+| PHP | `.php` |
+| Kotlin | `.kt` |
+| Swift | `.swift` |
+| Shell scripting | `.sh`, `.ps1`, `.bat` |
+| Perl | `.pl` |
+| Lua | `.lua` |
+| SQL | `.sql` |
+| Configuration | `.json`, `.yml`, `.yaml`, `.toml`, `.ini`, `.cfg` |
+| Markup | `.xml`, `.vue`, `.svelte` |
+| Documentation | `.md`, `.txt` |
 
-### Things to know
+Additional special filenames include `Dockerfile`, `Makefile`, `requirements.txt` and `package.json`.
 
-- **Pytest always runs on your computer,** even when Docker is ticked. This is by design.
-- **Syntax checks do not use Docker.** They use the tools installed on your computer, or the built-in check.
-- **The first run is slow.** Docker downloads each image once, which needs an internet connection and can take several minutes. Later runs are much faster.
-- **Docker Desktop must be running.** If it is installed but not started, the checks can report failures that are not about your code. Start Docker Desktop first, then run Analyze again.
-- **If Docker is not installed,** RepoFixer writes a note in the Checks run log and continues without the checks.
+*Recognizing a file extension does not mean every language feature or framework is fully understood or validated.*
 
-### Setting up Docker Desktop
+---
 
-1. Download Docker Desktop from docker.com and install it.
-2. Start Docker Desktop and wait until it says it is running.
-3. On Windows, if it asks you to enable WSL 2, accept.
-4. To check that it works, open a terminal and run `docker --version`.
-5. In RepoFixer, tick **Use Docker for tests and program runs** before you click Analyze.
+## 6. Technologies and Libraries
 
-## Command line
+RepoFixer uses several technologies for its frontend, backend, AI integration, file management and code validation.
 
+### 6.1 Main programming languages
+
+| Technology | Purpose |
+|---|---|
+| Python | Main application logic, backend, file handling and AI integration |
+| HTML5 | Structure of the browser interface |
+| CSS3 | Styling, layouts, colors and responsive presentation |
+| JavaScript | Frontend interactions, API requests, progress updates and dynamic rendering |
+
+### 6.2 Python standard-library modules
+
+The browser application does not require external Python packages for its own main implementation. It uses modules included with Python.
+
+| Module | Purpose in RepoFixer |
+|---|---|
+| `ast` | Parses Python source code for syntax and structure analysis |
+| `difflib` | Generates readable differences between code versions |
+| `getpass` | Securely prompts for an API key in the terminal |
+| `hashlib` | Generates hashes for file and validation caching |
+| `importlib.util` | Checks whether Python modules are available |
+| `json` | Handles structured data, API payloads and stored memory |
+| `os` | File-system operations, environment variables and paths |
+| `re` | Regular expressions for code and text analysis |
+| `shutil` | File operations and locating external tools |
+| `socket` | Checks local server port availability |
+| `subprocess` | Executes tests, programs and external compilers |
+| `sys` | Accesses Python runtime information and command-line arguments |
+| `tempfile` | Creates temporary directories and working copies |
+| `threading` | Manages background tasks and synchronization |
+| `time` | Timing, delays and retry handling |
+| `uuid` | Generates unique identifiers for jobs and operations |
+| `webbrowser` | Opens RepoFixer automatically in the default browser |
+| `concurrent.futures` | Runs background tasks using thread pools |
+| `datetime` | Records timestamps for conversation memory |
+| `http.server` | Hosts the local web application and its API |
+| `urllib.error` | Handles HTTP-related errors |
+| `urllib.parse` | Parses and encodes URLs and request parameters |
+| `urllib.request` | Sends HTTP requests to external services, including Gemini |
+| `threading.Timer` | Schedules delayed actions such as opening the browser |
+| `tkinter` | Opens native file and folder selection dialogs |
+
+**Why use the Python standard library?**
+
+It keeps the browser application's own Python dependencies small and avoids requiring a large web framework.
+
+### 6.3 Frontend technologies
+
+**HTML5**
+
+Used to create the interface structure, including:
+
+- File selection areas.
+- Input fields.
+- Buttons.
+- Configuration options.
+- Progress panels.
+- Result columns.
+- Code previews.
+
+**CSS3**
+
+Responsible for:
+
+- Layout and spacing.
+- Interface styling.
+- Diff colors.
+- Progress indicators.
+- Notifications.
+- Responsive presentation.
+
+**JavaScript**
+
+Handles:
+
+- User interactions.
+- Browser-side file lists.
+- API communication.
+- Dynamic rendering.
+- Progress polling.
+- Diff visualization.
+- Applying changes through the local API.
+- Browser notifications and optional sound.
+
+### 6.4 Backend technology
+
+**Python HTTP Server**
+
+RepoFixer uses Python's built-in HTTP server functionality rather than a separate web framework.
+
+It provides:
+
+- Local webpage delivery.
+- API endpoints.
+- File browsing requests.
+- Analysis-job communication.
+- Applying approved changes.
+
+The interface communicates with the Python backend through HTTP requests on the local machine.
+
+### 6.5 AI integration
+
+**Google Gemini API**
+
+Gemini is the AI engine responsible for interpreting instructions and generating proposed code changes.
+
+The browser application communicates with Google's API through Python's built-in HTTP functionality.
+
+API documentation:
+
+[Google AI Studio – API Keys](https://aistudio.google.com/apikey)
+
+[Gemini API Documentation](https://ai.google.dev/gemini-api/docs)
+
+### 6.6 Optional CLI agent libraries
+
+The separate command-line implementation included in the source files uses additional third-party packages.
+
+| Package | Import | Purpose |
+|---|---|---|
+| `google-genai` | `google.genai` | Connects the CLI agent to Gemini and Gemma models |
+| `python-dotenv` | `dotenv` | Loads environment variables from a `.env` file |
+
+These packages are required for the separate `main.py` CLI implementation, not for the standalone browser application's own Python imports.
+
+### 6.7 Code intelligence and indexing
+
+The separate CLI agent also includes a custom code-indexing implementation.
+
+It uses:
+
+- Python `ast` for Python symbol extraction.
+- Regular expressions for identifying symbols in other languages.
+- TF-IDF-style scoring for text-based code search.
+- Call relationships for finding related functions and methods.
+- Optional Gemini embeddings for semantic search.
+
+The default indexing approach is TF-IDF. Gemini embeddings can be enabled through the CLI option.
+
+### 6.8 Optional validation tools
+
+RepoFixer can interact with external development tools depending on the target project's language and configuration.
+
+| Tool | Purpose |
+|---|---|
+| Pytest | Python project test execution |
+| Node.js | JavaScript syntax checking and project workflows |
+| GCC | C compilation and syntax checking |
+| G++ | C++ compilation and syntax checking |
+| Java JDK | Java compilation |
+| Go | Go formatting and validation |
+| PHP | PHP syntax checking |
+| Ruby | Ruby syntax checking |
+| Perl | Perl syntax checking |
+| Lua | Lua syntax checking |
+| Docker | Optional isolated execution environment |
+| npm / Yarn / pnpm | JavaScript project test commands |
+| Maven / Gradle | Java project test workflows |
+| .NET SDK | .NET project test execution |
+| Cargo | Rust project test workflows |
+
+These are tools used to validate the developer's target project. They are not all dependencies that need to be installed to launch RepoFixer.
+
+---
+
+## 7. Project Architecture
+
+### Browser application
+
+```text
+RepoFixer/
+|
+|-- repofixer.py
+|   |-- Python application logic
+|   |-- Gemini API communication
+|   |-- File handling
+|   |-- Code validation
+|   |-- Backup management
+|   |-- Local HTTP server
+|   |
+|   |-- Embedded HTML5
+|   |-- Embedded CSS3
+|   |-- Embedded JavaScript
+|
+|-- .repofixer/
+|   |-- memory.json
+|
+|-- .repofixer_backup/
+|   |-- Original file backups
+|
+|-- docs/
+    |-- assets/
+        |-- repofixer-demo.gif
+        |-- repofixer-ui.png
 ```
-python repofixer.py            start RepoFixer in your browser
-python repofixer.py --models   list the Gemini models your key can use, strongest first
-python repofixer.py --forget   clear the remembered conversation
-python repofixer.py --help     show the list of commands
+
+### Separate CLI agent files
+
+```text
+RepoFixer/
+|
+|-- main.py
+|-- agent.py
+|-- tools.py
+|-- code_index.py
+|-- prompts.py
+|-- .env
 ```
 
-`--models` asks you to paste your key. The key is hidden as you type. You can also set the `GEMINI_API_KEY` environment variable first, and then RepoFixer does not ask.
+**Architecture explanation**
 
-## Choosing a model
+The browser application uses a locally hosted Python backend and a browser-based frontend.
 
-RepoFixer asks Google which Gemini models your key can use, and it tries the strongest one first. If that model is busy or out of free quota, RepoFixer moves to the next one. Run `python repofixer.py --models` to see the list.
+The CLI implementation separates the AI agent, repository tools, code indexing and prompt instructions into individual Python modules.
 
-To use a specific model, change the `MODEL` line near the top of `repofixer.py`, for example:
+---
 
+## 8. Requirements
+
+### Browser application
+
+- Python 3.10 or newer.
+- A modern web browser.
+- An active internet connection for Gemini API requests.
+- A Google Gemini API key.
+- Tkinter support for native file and folder selection dialogs.
+
+**External Python packages:** None required by `repofixer.py` itself.
+
+Some Linux Python installations package Tkinter separately.
+
+### Optional CLI implementation
+
+If using the separate `main.py` implementation:
+
+- Python 3.10 or newer.
+- `google-genai`.
+- `python-dotenv`.
+- Gemini API key.
+
+### Optional tools
+
+- Docker Desktop: only when choosing the Docker execution option.
+- Pytest: optional, only if your target project uses pytest.
+- Language-specific compilers and test runners: only when validating projects that require them.
+
+---
+
+## 9. Installation
+
+### Step 1 — Clone the repository
+
+```bash
+git clone YOUR_REPOSITORY_URL
+cd RepoFixer
 ```
-MODEL = "gemini-2.5-pro"
+
+Replace `YOUR_REPOSITORY_URL` with your actual GitHub repository URL.
+
+### Step 2 — Check Python
+
+```bash
+python --version
 ```
 
-## Safety and backups
+Use Python 3.10 or newer.
 
-- Nothing is written to your files until you click Apply.
-- Before a file is replaced, its old version is copied to `.repofixer_backup/` inside your project folder. Each backup is stored in a folder named by date and time, such as `.repofixer_backup/20261128-143005/`.
-- If a file changed after you clicked Analyze, Apply stops for that file and asks you to Analyze again.
-- If a change would leave a file with a syntax error, RepoFixer does not write that file, and it explains why.
-- RepoFixer runs your code only if you tick the program run box, and it asks first.
-- Your API key is not written to any file. It is kept in your browser on this computer.
-- RepoFixer runs only on your own computer. It is not a public website, so other people cannot use it.
+### Step 3 — Configure the API key
 
-## Files and memory
+Get an API key from:
 
-- `repofixer.py`: the whole program.
-- `.repofixer_backup/`: created in your project folder when you apply changes. Your old files are kept here.
-- `~/.repofixer/memory.json`: the remembered conversation, stored in your user folder. On Windows this is usually `C:\Users\YourName\.repofixer\memory.json`. Run `python repofixer.py --forget` to delete it.
+[Google AI Studio](https://aistudio.google.com/apikey)
 
-## Troubleshooting
+The browser application asks for the API key in its interface.
 
-- **"Port 8080 is already in use."** An older RepoFixer is still running. Close its terminal window, or press Ctrl+C in it, and then start RepoFixer again.
-- **"Cannot reach RepoFixer on this computer."** The terminal window was closed. Start `python repofixer.py` again, and then reload the page with Ctrl+F5.
-- **"None of the Gemini models your key can use is available right now."** Your free daily quota is used up, or the key does not have access. Wait for the reset (usually midnight Pacific time), enable billing in Google AI Studio, or use a key from another Google project.
-- **"Gemini error (401)" or "(403)".** The key is wrong, was deleted, or does not have access. Create a new key at aistudio.google.com/apikey.
-- **"python is not recognized".** Python is not installed, or it was not added to PATH. Reinstall it from python.org and tick "Add python.exe to PATH".
-- **"... is not installed, so the real compiler did not run."** This is a note, not an error. Install the tool named in the message if you want the real check, or continue with the built-in check.
-- **Docker checks report failures you did not expect.** Docker Desktop may not be running. Start it, then run Analyze again.
-- **The page does not respond after Analyze.** Press Ctrl+F5 to reload the page. Then check the terminal window for error messages.
-- **Analysis takes too long.** Choose Fastest instead of Balanced or Best quality. If you use Docker, the first run is slow while images download.
+### Step 4 — Start RepoFixer
 
-## Limitations
+```bash
+python repofixer.py
+```
 
-- RepoFixer depends on Google's Gemini models, so the quality of each answer varies. Read every change before you apply it.
-- It works on text files only. Each file found in a folder can be up to 200 KB, and one analysis can include up to 400,000 characters.
-- Free Gemini keys have daily limits. If a limit is reached partway through, the message tells you.
-- Project mode creates up to 8 new files per request.
-- Real compiler and test checks run only when the matching tools are installed, or when Docker is ticked.
-- Keep a copy of important projects before you apply changes. Git works well for this.
+Your default browser should open automatically.
+
+---
+
+## 10. Optional CLI Installation
+
+For the separate command-line implementation, install its additional packages:
+
+```bash
+pip install google-genai python-dotenv
+```
+
+Create a `.env` file:
+
+```env
+GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+```
+
+Keep this file private and do not commit it to GitHub.
+
+---
+
+## 11. Running RepoFixer
+
+### Browser application
+
+```bash
+python repofixer.py
+```
+
+The application runs locally at:
+
+```text
+http://localhost:8080
+```
+
+Keep the terminal window open while using the application.
+
+Stop the application using:
+
+```text
+Ctrl + C
+```
+
+### Other commands
+
+Display available options:
+
+```bash
+python repofixer.py --help
+```
+
+List available Gemini models:
+
+```bash
+python repofixer.py --models
+```
+
+Clear saved conversation memory:
+
+```bash
+python repofixer.py --forget
+```
+
+### CLI agent
+
+Example:
+
+```bash
+python main.py --repo ./my-project --issue "Fix the login validation bug"
+```
+
+Use the CLI-specific options:
+
+```bash
+python main.py --help
+```
+
+The CLI implementation also supports options such as:
+
+```bash
+--model
+--max-steps
+--embeddings
+--out
+```
+
+---
+
+## 12. Available Options
+
+The browser interface includes several configurable options.
+
+| Option | Description |
+|---|---|
+| Coding mode | Replace, Fix, Project or Explain |
+| Speed profile | Fastest, Balanced or Best quality |
+| Code cleanup | Requests removal of unnecessary code |
+| Explanations | Adds explanatory comments above changes |
+| Run tests | Runs supported project tests on a temporary copy |
+| Run program | Runs a selected program briefly on a temporary copy |
+| Docker | Uses Docker for supported test and program execution |
+| Conversation memory | Uses previous request summaries |
+| Screenshots | Attaches visual context to the request |
+
+---
+
+## 13. Validation and Testing
+
+RepoFixer is designed to check proposed modifications before they are applied.
+
+Depending on the target project, its checks can include:
+
+1. Syntax checks.
+2. Compiler checks.
+3. Existing project test execution.
+4. Program execution.
+5. Error-output inspection.
+6. Rechecking after a repair.
+
+**Important:** A successful syntax check does not guarantee that an entire application works correctly. Test results depend on the target project's environment, installed tools and available test cases.
+
+Pytest is optional and is only needed when the target project uses pytest and you want RepoFixer to execute those tests.
+
+---
+
+## 14. Security and Safety
+
+RepoFixer includes several precautions:
+
+- Changes are presented for review before applying.
+- Original files are backed up when changes are applied.
+- File paths are checked against the selected project root in the CLI tool.
+- Some potentially destructive shell commands are blocked by the CLI tool.
+- Program execution can be performed on a temporary copy.
+- Docker can be selected as an optional execution environment.
+
+**Important security considerations:**
+
+- Only analyze code you trust.
+- Review generated modifications before applying them.
+- Running untrusted code can still be dangerous.
+- Docker is an additional isolation layer, not a guarantee of complete security.
+- Do not publish your Gemini API key.
+- The browser version stores the API key in browser local storage. Avoid using it on shared computers and clear the relevant browser data when necessary.
+
+---
+
+## 15. Limitations
+
+RepoFixer has some practical limitations:
+
+- AI-generated code can contain mistakes.
+- Some project-specific frameworks may require additional setup.
+- Compiler and test availability depends on the local environment.
+- Not every supported extension receives full semantic analysis.
+- Large projects may require selecting only the relevant files.
+- Gemini API availability, quotas and model access depend on the user's Google account.
+- Passing syntax checks does not prove functional correctness.
+
+---
+
+## 16. Future Improvements
+
+Potential future development directions include:
+
+- Separating the embedded frontend and backend into independent modules.
+- Adding automated regression tests for RepoFixer's own features.
+- Improving repository-wide dependency analysis.
+- Expanding language-specific semantic analysis.
+- Adding Git integration and change history.
+- Improving API-key handling.
+- Adding more advanced validation and test reporting.
+- Supporting larger projects with more efficient indexing.
+- Improving the review and diff experience.
+
+---
+
+## 17. License
+
+Add your chosen open-source license here.
+
+For example, if you decide to use the MIT License, include a `LICENSE` file containing the official MIT license text.
+
+---
+
+## Built With
+
+- **Python** — Backend and application logic
+- **HTML5** — Interface structure
+- **CSS3** — Interface styling
+- **JavaScript** — Frontend interactions
+- **Google Gemini API** — AI-powered code analysis and generation
+- **Python Standard Library** — HTTP server, file handling, threading and validation
+- **Docker** — Optional execution isolation
+
+---
+
+**RepoFixer — Understand the problem. Review the fix. Control the result.**
